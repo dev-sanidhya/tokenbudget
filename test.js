@@ -1,0 +1,12 @@
+const T=require('./mktest.js')(__dirname);const {ctx}=T;
+T.eq('tokens from characters',ctx.estimateTokens('a'.repeat(400)),100);T.eq('rounds up',ctx.estimateTokens('abcde'),2);T.eq('empty',ctx.estimateTokens(''),0);
+T.near('price',ctx.price(500,300,{in:3,out:15}),0.006,1e-12);
+const s=JSON.parse(ctx.SAMPLE_INPUTS[1]);const p=ctx.plan('a'.repeat(2000),s);
+T.eq('input tokens',p.inTok,500);T.eq('cheapest first',p.rows.map(r=>r.model),['small','large']);T.near('small per call',p.rows[0].perCall,0.0005,1e-12);T.near('large per call',p.rows[1].perCall,0.006,1e-12);
+T.near('large per day',p.rows[1].perDay,60,1e-9);T.near('large per month',p.rows[1].perMonth,1800,1e-9);T.near('small per month',p.rows[0].perMonth,150,1e-9);T.near('saving',p.saving,1650,1e-9);T.near('saving percent',p.savingPct,1650/1800,1e-9);
+T.eq('one model has no saving',ctx.plan('abcd',{expectedOutputTokens:1,callsPerDay:1,models:{only:{in:1,out:1}}}).saving,0);
+T.eq('money small amounts keep precision',ctx.money(0.0005),'0.00050');T.eq('money normal',ctx.money(1800),'1800.00');
+const out=ctx.run(ctx.SAMPLE_INPUTS);T.eq('four stats',out.stats.length,4);T.eq('table rows',out.table.rows.length,2);T.eq('cheapest item',out.items[out.items.length-1].title,'Cheapest: small');
+const long=ctx.run(['a'.repeat(20000),ctx.SAMPLE_INPUTS[1]]);T.eq('long prompts are flagged',long.items[0].title,'Long prompt');
+T.truthy('bad json',ctx.run(['x','{x']).error.indexOf('valid JSON')>-1);T.truthy('no models',ctx.run(['x','{}']).error.indexOf('models')>-1);T.truthy('empty prompt',ctx.run(['',ctx.SAMPLE_INPUTS[1]]).error.indexOf('Paste')===0);
+T.done();
